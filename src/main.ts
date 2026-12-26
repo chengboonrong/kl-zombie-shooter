@@ -5,7 +5,7 @@ import { zombies, spawnZombie, updateZombies, clearZombies, MAX_ZOMBIES } from '
 import { weapons, ws, selectWeapon, startReload, updateWeapons, resetWeapons, gunScene, gunCam } from './weapons';
 import { spawnPickup, updatePickups, clearPickups } from './pickups';
 import { feel, updateFx } from './fx';
-import { initAudio, sfx } from './audio';
+import { initAudio, pauseAudio, retryAudio, toggleMute, sfx } from './audio';
 import { input, initTouch, clearTouch } from './touch';
 import { reloadState, dry, lowAmmo } from './hud';
 
@@ -138,7 +138,7 @@ function updateWaves(dt: number) {
       toSpawn = 4 + game.wave * 3;                                    // wave size
       spawnT = 0;
       banner(`WAVE ${game.wave}!`);
-      sfx.wave();
+      if (player.hp > 0) sfx.wave();
     }
   } else if (toSpawn > 0) {
     spawnT -= dt;
@@ -153,6 +153,7 @@ function updateWaves(dt: number) {
   } else if (zombies.length === 0) {
     breakT = 8;
     banner('WAVE CLEARED!');
+    if (player.hp > 0) sfx.clear();
     spawnPickup('health');
     spawnPickup('ammo');
   }
@@ -160,6 +161,22 @@ function updateWaves(dt: number) {
 
 // --- start and pause ---
 let clickGuard = 0;
+addEventListener('keydown', e => {
+  if (e.code === 'KeyM' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) toggleMute();
+  else retryAudio();
+});
+addEventListener('mousedown', retryAudio);
+addEventListener('touchend', retryAudio, { passive: true });
+// A long press on the start/resume overlay leaves both thumbs free during play.
+let holdStart = 0;
+overlay.addEventListener('pointerdown', e => {
+  holdStart = e.pointerType === 'touch' && e.isPrimary ? e.timeStamp : 0;
+});
+overlay.addEventListener('pointercancel', () => { holdStart = 0; });
+overlay.addEventListener('pointerup', e => {
+  if (holdStart && e.timeStamp - holdStart >= 650 && performance.now() >= clickGuard) toggleMute();
+  holdStart = 0;
+});
 overlay.addEventListener('click', () => {
   if (performance.now() < clickGuard) return;
   initAudio();
@@ -173,6 +190,7 @@ overlay.addEventListener('click', () => {
   (canvas.requestPointerLock() as unknown as Promise<void> | undefined)?.catch(() => {});
 });
 function pause() {
+  pauseAudio();
   ws.firing = false;
   keys.clear();
   clearTouch();
@@ -192,7 +210,10 @@ document.addEventListener('pointerlockchange', () => {
     ws.firing = false;
     keys.clear();
     clearTouch();
-    if (game.state === 'play') game.state = 'pause';
+    if (game.state === 'play') {
+      game.state = 'pause';
+      pauseAudio();
+    }
   }
   showScreen();
 });

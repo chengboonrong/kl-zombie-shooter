@@ -30,6 +30,10 @@ npm run dev      # http://localhost:5173
 | R | Reload |
 | 1 / 2 | Pistol / shotgun |
 | Esc | Pause |
+| M | Toggle sound for this session |
+
+On touch screens, hold the start or resume overlay for at least 0.65 seconds to toggle sound as you enter play.
+All effects are original, synthesized locally with Web Audio in `src/audio.ts`. No samples or audio downloads are required.
 
 Survive the waves. Clearing a wave drops health and ammo.
 Add `?debug` to the URL for an FPS readout (toggle with <kbd>`</kbd>, <kbd>Z</kbd> spawns a horde).

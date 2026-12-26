@@ -52,7 +52,7 @@ export function updatePickups(dt: number) {
       for (const w of weapons) w.reserve += w.topup;
     }
     pop(p.kind === 'health' ? '+HP!' : '+AMMO!', '#2a9d8f', p.m.position, 1.2);
-    sfx.pickup();
+    sfx.pickup(p.kind);
     scene.remove(p.m);
     pickups.splice(i, 1);
   }

@@ -60,6 +60,7 @@ let recoil = 0, flashT = 0;
 
 export function selectWeapon(i: number) {
   if (i === ws.cur) return;
+  if (hasFocus()) sfx.swap();
   ws.cur = i;
   ws.reloadT = 0;
   ws.cd = 0.3;
@@ -80,7 +81,7 @@ export function startReload() {
   const w = weapons[ws.cur];
   if (ws.reloadT > 0 || w.mag === w.size || reserve() === 0) return;
   ws.reloadT = w.reload;
-  sfx.reload();
+  if (hasFocus()) sfx.reload();
 }
 
 const ray = new THREE.Ray(), dir = new THREE.Vector3(), back = new THREE.Vector3(), tmp = new THREE.Vector3();
@@ -161,7 +162,7 @@ function shoot() {
       pop('SPLAT!', '#2a9d8f', tmp, 1.8);
       if (Math.random() < 0.1) spawnPickup('ammo', p);
     } else {
-      sfx.hit();
+      sfx.hit(e.head);
       hitStop(0.025);
       shake(0.008);
       pop(e.head ? 'CRACK!' : 'POW!', '#f77f00', tmp, 0.9);
@@ -181,6 +182,7 @@ export function updateWeapons(dt: number) {
       const n = Math.min(w.size - w.mag, reserve());
       w.mag += n;
       w.reserve -= n;
+      sfx.ready();
     }
   } else if ((ws.firing || input.fire) && hasFocus() && ws.cd <= 0) {
     shoot();

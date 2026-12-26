@@ -102,7 +102,10 @@ export function spawnZombie(runner = false, speedMul = 1) {
   });
 }
 
+let groanT = 0;
+
 export function clearZombies() {
+  groanT = 0;
   for (const z of zombies) scene.remove(z.g);
   for (const d of dying) scene.remove(d.z.g);
   zombies.length = 0;
@@ -143,6 +146,10 @@ function react(z: Zombie, dt: number) {
 }
 
 export function updateZombies(dt: number) {
+  // Project the source onto the camera's horizontal right vector.
+  const rightX = Math.cos(player.yaw), rightZ = -Math.sin(player.yaw);
+  groanT -= dt;
+  let nearest = 15, pan = 0, runner = false;
   for (const z of zombies) {
     react(z, dt);
     const p = z.g.position;
@@ -175,7 +182,16 @@ export function updateZombies(dt: number) {
     z.parts[5].rotation.x = z.runner ? sw * 1.5 : -1.4 - sw * 0.2;
 
     z.cd -= dt;
-    if (d < 1.3 && z.cd <= 0) { hurt(z.dmg); shake(0.035); z.cd = 1; }
+    if (d < 1.3 && z.cd <= 0) {
+      hurt(z.dmg, -(dx * rightX + dz * rightZ) / d);
+      shake(0.035);
+      z.cd = 1;
+    }
+    if (groanT <= 0 && d < nearest) {
+      nearest = d;
+      pan = -0.85 * (dx * rightX + dz * rightZ) / d;
+      runner = z.runner;
+    }
   }
 
   // keep zombies from stacking
@@ -226,7 +242,10 @@ export function updateZombies(dt: number) {
     }
   }
 
-  if (zombies.length && Math.random() < dt * 0.4) sfx.groan();
+  if (nearest < 15 && player.hp > 0) {
+    sfx.groan(pan, nearest, runner);
+    groanT = 1.3 + nearest * 0.09 + Math.random() * 0.65;
+  }
 }
 
 // Nearest zombie hit by the ray within maxDist. Head box is tested first.

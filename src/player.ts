@@ -11,17 +11,19 @@ export const player = { pos: new THREE.Vector3(), vy: 0, yaw: 0, pitch: 0, kick:
 export const game = { state: 'start' as 'start' | 'play' | 'pause' | 'over', wave: 0, kills: 0, lastShot: '-' };
 
 const EYE = 1.65, RADIUS = 0.4;
+let stride = 0, foot = 1;
 
 export function resetPlayer() {
+  stride = 0;
   player.pos.set(0, 0, 0);
   player.vy = player.yaw = player.pitch = player.kick = player.hurtT = 0;
   player.hp = 100;
 }
 
-export function hurt(dmg: number) {
+export function hurt(dmg: number, pan: number) {
   player.hp = Math.max(0, player.hp - dmg);
   player.hurtT = 0.3;
-  sfx.hurt();
+  sfx.hurt(pan);
 }
 
 addEventListener('keydown', e => keys.add(e.code));
@@ -34,6 +36,7 @@ addEventListener('mousemove', e => {
 });
 
 export function updatePlayer(dt: number) {
+  const { x, y, z } = player.pos;
   const f = input.forward + (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0);
   const s = input.side + (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0);
   const len = Math.hypot(f, s);
@@ -51,6 +54,21 @@ export function updatePlayer(dt: number) {
   if (player.pos.y <= 0) { player.pos.y = 0; player.vy = 0; }
 
   collide(player.pos, RADIUS);
+
+  // Use displacement after collision so pushing against a stall stays quiet.
+  if (player.pos.y > 0) {
+    if (y === 0) sfx.jump();
+    stride = 0;
+  } else if (y > 0) {
+    sfx.land();
+  } else {
+    stride += Math.hypot(player.pos.x - x, player.pos.z - z);
+    if (stride >= 1.65) {
+      stride -= 1.65;
+      foot *= -1;
+      sfx.step(foot);
+    }
+  }
 
   player.kick *= Math.exp(-12 * dt); // recoil recovery
   player.hurtT = Math.max(0, player.hurtT - dt);
